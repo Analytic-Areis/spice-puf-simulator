@@ -1,0 +1,60 @@
+{
+  "netlist_file": "arbiter_8bit.cir",
+  "puf_type": "strong",
+  "n_bits": 8,
+  "vdd": 1.8,
+  "temp": 27.0,
+  "tran_step_ps": 10.0,
+  "tran_end_ns": 4.5,
+  "challenge": {
+    "mode": "dc_nodes",
+    "node_prefix": "c",
+    "auto_inject": true
+  },
+  "mismatch": {
+    "params": [
+      { "prefix": "dvth_t", "count": 8, "mean": 0.0, "std": 0.03 },
+      { "prefix": "dvth_b", "count": 8, "mean": 0.0, "std": 0.03 },
+      { "prefix": "wn_t", "count": 8, "mean": 360e-9, "rel_std": 0.05, "min": 220e-9 },
+      { "prefix": "wp_t", "count": 8, "mean": 720e-9, "rel_std": 0.05, "min": 220e-9 },
+      { "prefix": "wn_b", "count": 8, "mean": 360e-9, "rel_std": 0.05, "min": 220e-9 },
+      { "prefix": "wp_b", "count": 8, "mean": 720e-9, "rel_std": 0.05, "min": 220e-9 }
+    ]
+  },
+  "readout": {
+    "mode": "voltage",
+    "node": "puf_out"
+  },
+  "evaluation": {
+    "num_crps": 300,
+    "chip_seed": 1,
+    "challenge_seed": 1,
+    "num_uniqueness_chips": 5,
+    "uniqueness_crps": 100,
+    "pvt_crps": 100,
+    "pvt_corners": [
+      { "name": "high_temp_85C", "vdd": 1.8, "temp": 85.0 },
+      { "name": "low_vdd_1.5V",  "vdd": 1.5, "temp": 27.0 }
+    ],
+    "pvt_grid": {
+      "enabled": true,
+      "num_chips": 20,
+      "challenges_per_chip": 4,
+      "nominal_corner": { "process": "tt", "vdd": 1.8, "temp": 27.0 },
+      "temps": [-40.0, 27.0, 125.0],
+      "vdds": [1.62, 1.8, 1.98],
+      "process_corners": {
+        "tt": { "nmos_dvth0":  0.0,   "pmos_dvth0":  0.0,   "nmos_u0_scale": 1.00, "pmos_u0_scale": 1.00 },
+        "ff": { "nmos_dvth0": -0.045, "pmos_dvth0":  0.045, "nmos_u0_scale": 1.10, "pmos_u0_scale": 1.10 },
+        "ss": { "nmos_dvth0":  0.045, "pmos_dvth0": -0.045, "nmos_u0_scale": 0.90, "pmos_u0_scale": 0.90 },
+        "sf": { "nmos_dvth0":  0.045, "pmos_dvth0":  0.045, "nmos_u0_scale": 0.90, "pmos_u0_scale": 1.10 },
+        "fs": { "nmos_dvth0": -0.045, "pmos_dvth0": -0.045, "nmos_u0_scale": 1.10, "pmos_u0_scale": 0.90 }
+      }
+    },
+    "run_ml_attack": true,
+    "ml_train_fraction": 0.8,
+    "ml_epochs": 60
+  },
+  "backend": "auto",
+  "workers": null
+}

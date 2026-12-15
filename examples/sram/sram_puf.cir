@@ -1,0 +1,72 @@
+* ============================================================================
+* Example 3: 8-Cell (3-Bit Address-Decoded) 6T SRAM PUF Array (TSMC 180 nm)
+* readout.mode = "diff_voltage" (compares buffered V(q_out) > V(qb_out))
+* ============================================================================
+
+.include "../../models/tsmc_180nm.lib"
+
+* Cross-coupled inverter core with per-side mismatch + isolated readout buffers
+.subckt sram_bitcell q_buf qb_buf vdd vss dv_l=0 dv_r=0 w_l=360n w_r=360n
+* Left inverter: qb -> q
+Vdv_l g_l qb DC {dv_l}
+Mpl q g_l vdd vdd CMOSP w=720n l=180n
+Mnl q g_l vss vss CMOSN w={w_l} l=180n
+
+* Right inverter: q -> qb
+Vdv_r g_r q DC {dv_r}
+Mpr qb g_r vdd vdd CMOSP w=720n l=180n
+Mnr qb g_r vss vss CMOSN w={w_r} l=180n
+
+* Symmetric readout buffers prevent MUX kickback during power-up metastability
+Mp_bq q_buf  qb vdd vdd CMOSP w=720n l=180n
+Mn_bq q_buf  qb vss vss CMOSN w=360n l=180n
+Mp_bqb qb_buf q vdd vdd CMOSP w=720n l=180n
+Mn_bqb qb_buf q vss vss CMOSN w=360n l=180n
+.ends sram_bitcell
+
+* 2:1 CMOS Transmission-Gate MUX
+.subckt tg_mux in0 in1 out sel selb vdd vss
+Mp0 out sel  in0 vdd CMOSP w=720n l=180n
+Mn0 out selb in0 vss CMOSN w=360n l=180n
+Mp1 out selb in1 vdd CMOSP w=720n l=180n
+Mn1 out sel  in1 vss CMOSN w=360n l=180n
+.ends tg_mux
+
+* 8:1 Tree MUX controlled by 3 address bits (c0, c1, c2)
+.subckt mux_8to1 d0 d1 d2 d3 d4 d5 d6 d7 out c0 c1 c2 cb0 cb1 cb2 vdd vss
+Xm0 d0 d1 s0 c0 cb0 vdd vss tg_mux
+Xm1 d2 d3 s1 c0 cb0 vdd vss tg_mux
+Xm2 d4 d5 s2 c0 cb0 vdd vss tg_mux
+Xm3 d6 d7 s3 c0 cb0 vdd vss tg_mux
+Xm4 s0 s1 m0 c1 cb1 vdd vss tg_mux
+Xm5 s2 s3 m1 c1 cb1 vdd vss tg_mux
+Xm6 m0 m1 out c2 cb2 vdd vss tg_mux
+.ends mux_8to1
+
+* Power-up ramp on array VDD (0 V -> VDD over 0.3 ns) + static DC supply for readout MUX
+Vdd_arr vdd_arr 0 PWL(0 0 0.3n {VDD})
+Vdd_io  vdd     0 DC {VDD}
+
+* Address complement inverters
+Mp_cb0 cb0 c0 vdd vdd CMOSP w=720n l=180n
+Mn_cb0 cb0 c0 0   0   CMOSN w=360n l=180n
+Mp_cb1 cb1 c1 vdd vdd CMOSP w=720n l=180n
+Mn_cb1 cb1 c1 0   0   CMOSN w=360n l=180n
+Mp_cb2 cb2 c2 vdd vdd CMOSP w=720n l=180n
+Mn_cb2 cb2 c2 0   0   CMOSN w=360n l=180n
+
+* 8 SRAM PUF Bitcells
+Xcell0 q0 qb0 vdd_arr 0 sram_bitcell dv_l={dvth_l0} dv_r={dvth_r0} w_l={wn_l0} w_r={wn_r0}
+Xcell1 q1 qb1 vdd_arr 0 sram_bitcell dv_l={dvth_l1} dv_r={dvth_r1} w_l={wn_l1} w_r={wn_r1}
+Xcell2 q2 qb2 vdd_arr 0 sram_bitcell dv_l={dvth_l2} dv_r={dvth_r2} w_l={wn_l2} w_r={wn_r2}
+Xcell3 q3 qb3 vdd_arr 0 sram_bitcell dv_l={dvth_l3} dv_r={dvth_r3} w_l={wn_l3} w_r={wn_r3}
+Xcell4 q4 qb4 vdd_arr 0 sram_bitcell dv_l={dvth_l4} dv_r={dvth_r4} w_l={wn_l4} w_r={wn_r4}
+Xcell5 q5 qb5 vdd_arr 0 sram_bitcell dv_l={dvth_l5} dv_r={dvth_r5} w_l={wn_l5} w_r={wn_r5}
+Xcell6 q6 qb6 vdd_arr 0 sram_bitcell dv_l={dvth_l6} dv_r={dvth_r6} w_l={wn_l6} w_r={wn_r6}
+Xcell7 q7 qb7 vdd_arr 0 sram_bitcell dv_l={dvth_l7} dv_r={dvth_r7} w_l={wn_l7} w_r={wn_r7}
+
+* Differential 8:1 Readout MUXes
+Xmux_q  q0  q1  q2  q3  q4  q5  q6  q7  q_out  c0 c1 c2 cb0 cb1 cb2 vdd 0 mux_8to1
+Xmux_qb qb0 qb1 qb2 qb3 qb4 qb5 qb6 qb7 qb_out c0 c1 c2 cb0 cb1 cb2 vdd 0 mux_8to1
+Cload_q  q_out  0 5f
+Cload_qb qb_out 0 5f

@@ -1,0 +1,29 @@
+* ============================================================================
+* Custom PUF Netlist Skeleton (replace with your own SPICE circuit!)
+*
+* Contract with simulate.py (configured in config.json):
+*   1. Supply & temperature:
+*      `VDD` is injected automatically via `.param VDD=...`.
+*      Simulation temperature is passed automatically to NGSPICE.
+*   2. Challenges:
+*      By default (`challenge.mode = "dc_nodes"`), simulate.py drives nodes
+*      `c0, c1, ..., c{n_bits-1}` to `0 V` or `{VDD}` automatically.
+*   3. Process mismatch:
+*      Any parameter listed under `mismatch.params` in config.json (e.g.,
+*      `dvth_a0..7`, `dvth_b0..7`) is sampled once per chip seed and injected
+*      as `.param` (or `{{name}}` placeholder).
+*   4. Readout (`config.json -> readout.mode`):
+*      - "voltage":      V(node) > Vdd/2
+*      - "diff_voltage": V(node_pos) > V(node_neg)
+*      - "freq_compare": rising-edge frequency of V(node_a) > V(node_b)
+*
+* You may leave `.tran`, `.temp`, `.control ... .endc`, or `.end` in your
+* custom .cir file — simulate.py strips them cleanly before running PySpice.
+* ============================================================================
+
+.include "models/tsmc_180nm.lib"
+
+Vdd vdd 0 DC {VDD}
+
+* Replace this minimal placeholder with your custom transistor-level PUF!
+Bstub puf_out 0 V = 0.5*{VDD} + ((v(c0) - 0.5*{VDD}) * (dvth_a0 - dvth_b0) + (v(c1) - 0.5*{VDD}) * (dvth_a1 - dvth_b1))

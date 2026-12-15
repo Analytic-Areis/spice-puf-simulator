@@ -1,0 +1,76 @@
+* ============================================================================
+* Classic 4-Bit Ring Oscillator (RO) PUF (TSMC 180 nm)
+* 2 banks of 4 fixed ROs + two 4-to-1 MUXes (c0,c1 -> ro_a | c2,c3 -> ro_b)
+* readout.mode = "freq_compare" (compares rising-edge freq of ro_a vs ro_b)
+* Total inverting stages per RO = 1 + N (N = inverters in cmos_inv_chain)
+* ============================================================================
+
+.include "../../models/tsmc_180nm.lib"
+
+* ----------------------------------------------------------------------------
+* Configurable inverter chain (EDIT HERE)
+* Add/remove cmos_inv lines in pairs to keep N EVEN (2, 4, 6, ...)
+* Currently N = 4 -> 1 + 4 = 5 total inverting stages per ring
+* ----------------------------------------------------------------------------
+.subckt cmos_inv_chain vin vout vdd vss wn=360n wp=720n dvth=0
+Xi1 vin n1   vdd vss cmos_inv wn={wn} wp={wp} dvth={dvth}
+Xi2 n1  n2   vdd vss cmos_inv wn={wn} wp={wp} dvth={dvth}
+Xi3 n2  n3   vdd vss cmos_inv wn={wn} wp={wp} dvth={dvth}
+Xi4 n3  vout vdd vss cmos_inv wn={wn} wp={wp} dvth={dvth}
+.ends cmos_inv_chain
+
+* Single CMOS inverter with threshold-voltage shift (dvth)
+.subckt cmos_inv vin vout vdd vss wn=360n wp=720n dvth=0
+Vdvth vin_g vin DC {dvth}
+Mp vout vin_g vdd vdd CMOSP w={wp} l=180n
+Mn vout vin_g vss vss CMOSN w={wn} l=180n
+.ends cmos_inv
+
+* 2-input NAND gate (acts as enable control + 1 inverting stage)
+.subckt cmos_nand2 a b vout vdd vss wn=720n wp=720n
+Mp1 vout a vdd vdd CMOSP w={wp} l=180n
+Mp2 vout b vdd vdd CMOSP w={wp} l=180n
+Mn1 vout a nmid vss CMOSN w={wn} l=180n
+Mn2 nmid b vss vss CMOSN w={wn} l=180n
+.ends cmos_nand2
+
+* Single Fixed Ring Oscillator (1 NAND2 + cmos_inv_chain)
+.subckt ro_fixed en osc_out vdd vss wn=360n dvth=0
+Xn     en osc_out n1      vdd vss cmos_nand2
+Xchain n1 osc_out         vdd vss cmos_inv_chain wn={wn} wp={2*wn} dvth={dvth}
+.ends ro_fixed
+
+* 2-to-1 Transmission-Gate MUX (sel=0 -> in0, sel=1 -> in1)
+.subckt mux2_tg in0 in1 sel out vdd vss
+Mps sb sel vdd vdd CMOSP w=720n l=180n
+Mns sb sel vss vss CMOSN w=360n l=180n
+Mp0 out sel in0 vdd CMOSP w=720n l=180n
+Mn0 out sb  in0 vss CMOSN w=360n l=180n
+Mp1 out sb  in1 vdd CMOSP w=720n l=180n
+Mn1 out sel in1 vss CMOSN w=360n l=180n
+.ends mux2_tg
+
+* 4-to-1 Transmission-Gate MUX (s1 s0 selects in0..in3)
+.subckt mux4_tg in0 in1 in2 in3 s0 s1 out vdd vss
+Xm0 in0 in1 s0 m0  vdd vss mux2_tg
+Xm1 in2 in3 s0 m1  vdd vss mux2_tg
+Xm2 m0  m1  s1 out vdd vss mux2_tg
+.ends mux4_tg
+
+* Power supply and enable pulse
+Vdd vdd 0 DC {VDD}
+Ven en  0 PULSE(0 {VDD} 0.1n 0.02n 0.02n 10n 20n)
+
+* Bank A: 4 fixed ROs -> 4-to-1 MUX (selected by c0, c1) -> ro_a
+Xro_a0 en ra0 vdd 0 ro_fixed wn={wa_0} dvth={dva_0}
+Xro_a1 en ra1 vdd 0 ro_fixed wn={wa_1} dvth={dva_1}
+Xro_a2 en ra2 vdd 0 ro_fixed wn={wa_2} dvth={dva_2}
+Xro_a3 en ra3 vdd 0 ro_fixed wn={wa_3} dvth={dva_3}
+Xmux_a ra0 ra1 ra2 ra3 c0 c1 ro_a vdd 0 mux4_tg
+
+* Bank B: 4 fixed ROs -> 4-to-1 MUX (selected by c2, c3) -> ro_b
+Xro_b0 en rb0 vdd 0 ro_fixed wn={wb_0} dvth={dvb_0}
+Xro_b1 en rb1 vdd 0 ro_fixed wn={wb_1} dvth={dvb_1}
+Xro_b2 en rb2 vdd 0 ro_fixed wn={wb_2} dvth={dvb_2}
+Xro_b3 en rb3 vdd 0 ro_fixed wn={wb_3} dvth={dvb_3}
+Xmux_b rb0 rb1 rb2 rb3 c2 c3 ro_b vdd 0 mux4_tg

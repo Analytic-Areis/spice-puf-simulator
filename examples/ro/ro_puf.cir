@@ -1,0 +1,66 @@
+* ============================================================================
+* 4-Bit Configurable Ring Oscillator (CRO) PUF Pair (TSMC 180 nm)
+* 1 NAND2 enable + 4 CRO stages = 5 inverting stages per ring
+* readout.mode = "freq_compare" (compares rising-edge freq of ro_a vs ro_b)
+* ============================================================================
+
+.include "../../models/tsmc_180nm.lib"
+
+* Single CMOS inverter with threshold-voltage shift (dvth)
+.subckt cmos_inv vin vout vdd vss wn=360n wp=720n dvth=0
+Vdvth vin_g vin DC {dvth}
+Mp vout vin_g vdd vdd CMOSP w={wp} l=180n
+Mn vout vin_g vss vss CMOSN w={wn} l=180n
+.ends cmos_inv
+
+* 2-input NAND gate (enable control + 1st inverting stage)
+.subckt cmos_nand2 a b vout vdd vss wn=720n wp=720n
+Mp1 vout a vdd vdd CMOSP w={wp} l=180n
+Mp2 vout b vdd vdd CMOSP w={wp} l=180n
+Mn1 vout a nmid vss CMOSN w={wn} l=180n
+Mn2 nmid b vss vss CMOSN w={wn} l=180n
+.ends cmos_nand2
+
+* Configurable inverting stage: selects upper/lower inverter via chal
+.subckt cro_stage vin vout chal vdd vss dv0=0 dv1=0 w0=360n w1=360n
+Mpc cb chal vdd vdd CMOSP w=720n l=180n
+Mnc cb chal vss vss CMOSN w=360n l=180n
+
+Xinv0 vin o0 vdd vss cmos_inv wn={w0} wp={2*w0} dvth={dv0}
+Xinv1 vin o1 vdd vss cmos_inv wn={w1} wp={2*w1} dvth={dv1}
+
+Mp0 vout chal o0 vdd CMOSP w=720n l=180n
+Mn0 vout cb   o0 vss CMOSN w=360n l=180n
+Mp1 vout cb   o1 vdd CMOSP w=720n l=180n
+Mn1 vout chal o1 vss CMOSN w=360n l=180n
+.ends cro_stage
+
+* 4-bit Configurable Ring Oscillator (1 NAND2 enable + 4 CRO stages)
+.subckt cro_4bit en osc_out c0 c1 c2 c3 vdd vss
++ dv0_0=0 dv0_1=0 dv0_2=0 dv0_3=0
++ dv1_0=0 dv1_1=0 dv1_2=0 dv1_3=0
++ w0_0=360n w0_1=360n w0_2=360n w0_3=360n
++ w1_0=360n w1_1=360n w1_2=360n w1_3=360n
+Xn  en osc_out n1 vdd vss cmos_nand2
+Xs0 n1 n2      c0 vdd vss cro_stage dv0={dv0_0} dv1={dv1_0} w0={w0_0} w1={w1_0}
+Xs1 n2 n3      c1 vdd vss cro_stage dv0={dv0_1} dv1={dv1_1} w0={w0_1} w1={w1_1}
+Xs2 n3 n4      c2 vdd vss cro_stage dv0={dv0_2} dv1={dv1_2} w0={w0_2} w1={w1_2}
+Xs3 n4 osc_out c3 vdd vss cro_stage dv0={dv0_3} dv1={dv1_3} w0={w0_3} w1={w1_3}
+.ends cro_4bit
+
+* Power supply and enable pulse
+Vdd vdd 0 DC {VDD}
+Ven en  0 PULSE(0 {VDD} 0.1n 0.02n 0.02n 10n 20n)
+
+* CRO pair sharing the same 4-bit challenge (c0..c3) with independent mismatch
+Xro_a en ro_a c0 c1 c2 c3 vdd 0 cro_4bit
++ dv0_0={dva0_0} dv0_1={dva0_1} dv0_2={dva0_2} dv0_3={dva0_3}
++ dv1_0={dva1_0} dv1_1={dva1_1} dv1_2={dva1_2} dv1_3={dva1_3}
++ w0_0={wa0_0}   w0_1={wa0_1}   w0_2={wa0_2}   w0_3={wa0_3}
++ w1_0={wa1_0}   w1_1={wa1_1}   w1_2={wa1_2}   w1_3={wa1_3}
+
+Xro_b en ro_b c0 c1 c2 c3 vdd 0 cro_4bit
++ dv0_0={dvb0_0} dv0_1={dvb0_1} dv0_2={dvb0_2} dv0_3={dvb0_3}
++ dv1_0={dvb1_0} dv1_1={dvb1_1} dv1_2={dvb1_2} dv1_3={dvb1_3}
++ w0_0={wb0_0}   w0_1={wb0_1}   w0_2={wb0_2}   w0_3={wb0_3}
++ w1_0={wb1_0}   w1_1={wb1_1}   w1_2={wb1_2}   w1_3={wb1_3}

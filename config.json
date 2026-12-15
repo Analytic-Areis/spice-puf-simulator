@@ -1,0 +1,65 @@
+{
+  "netlist_file": "custom_circuit.cir",
+  "puf_type": "strong",
+  "n_bits": 8,
+  "vdd": 1.8,
+  "temp": 27.0,
+  "tran_step_ps": 10.0,
+  "tran_end_ns": 5.0,
+  "challenge": {
+    "mode": "dc_nodes",
+    "node_prefix": "c",
+    "include_complement": false,
+    "complement_prefix": "cb",
+    "auto_inject": true
+  },
+  "mismatch": {
+    "params": [
+      { "prefix": "dvth_a", "count": 8, "mean": 0.0, "std": 0.03 },
+      { "prefix": "dvth_b", "count": 8, "mean": 0.0, "std": 0.03 }
+    ]
+  },
+  "readout": {
+    "mode": "voltage",
+    "node": "puf_out",
+    "node_pos": "q",
+    "node_neg": "qb",
+    "node_a": "ro_a",
+    "node_b": "ro_b",
+    "threshold": null,
+    "settle_ns": 0.3,
+    "invert": false
+  },
+  "evaluation": {
+    "num_crps": 1000,
+    "chip_seed": 1,
+    "challenge_seed": 1,
+    "num_uniqueness_chips": 6,
+    "uniqueness_crps": 200,
+    "pvt_crps": 200,
+    "pvt_corners": [
+      { "name": "high_temp_85C", "vdd": 1.8, "temp": 85.0 },
+      { "name": "low_vdd_1.5V",  "vdd": 1.5, "temp": 27.0 }
+    ],
+    "pvt_grid": {
+      "enabled": false,
+      "num_chips": 100,
+      "challenges_per_chip": 4,
+      "nominal_corner": { "process": "tt", "vdd": 1.8, "temp": 27.0 },
+      "temps": [-40.0, 27.0, 125.0],
+      "vdds": [1.62, 1.8, 1.98],
+      "process_corners": {
+        "tt": { "nmos_dvth0":  0.0,   "pmos_dvth0":  0.0,   "nmos_u0_scale": 1.00, "pmos_u0_scale": 1.00 },
+        "ff": { "nmos_dvth0": -0.045, "pmos_dvth0":  0.045, "nmos_u0_scale": 1.10, "pmos_u0_scale": 1.10 },
+        "ss": { "nmos_dvth0":  0.045, "pmos_dvth0": -0.045, "nmos_u0_scale": 0.90, "pmos_u0_scale": 0.90 },
+        "sf": { "nmos_dvth0":  0.045, "pmos_dvth0":  0.045, "nmos_u0_scale": 0.90, "pmos_u0_scale": 1.10 },
+        "fs": { "nmos_dvth0": -0.045, "pmos_dvth0": -0.045, "nmos_u0_scale": 1.10, "pmos_u0_scale": 0.90 }
+      }
+    },
+    "run_ml_attack": true,
+    "ml_train_fraction": 0.8,
+    "ml_epochs": 80
+  },
+  "backend": "auto",
+  "workers": null
+}

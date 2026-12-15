@@ -1,0 +1,64 @@
+* ============================================================================
+* Example 1: 8-Bit CMOS Arbiter PUF (TSMC 180 nm, readout.mode = "voltage")
+* ============================================================================
+
+.include "../../models/tsmc_180nm.lib"
+
+.subckt cmos_inv vin vout vdd vss wn=360n wp=720n dvth=0
+Vdvth vin_g vin DC {dvth}
+Mp vout vin_g vdd vdd CMOSP w={wp} l=180n
+Mn vout vin_g vss vss CMOSN w={wn} l=180n
+.ends cmos_inv
+
+.subckt cmos_nand2 a b vout vdd vss wn=720n wp=720n
+Mp1 vout a vdd vdd CMOSP w={wp} l=180n
+Mp2 vout b vdd vdd CMOSP w={wp} l=180n
+Mn1 vout a nmid vss CMOSN w={wn} l=180n
+Mn2 nmid b vss vss CMOSN w={wn} l=180n
+.ends cmos_nand2
+
+.subckt mux_stage top_in bot_in top_out bot_out chal vdd vss
++ dvth_t=0 dvth_b=0 wn_t=360n wp_t=720n wn_b=360n wp_b=720n
+Mpc cb chal vdd vdd CMOSP w=720n l=180n
+Mnc cb chal vss vss CMOSN w=360n l=180n
+
+Mpt0 mux_t chal top_in vdd CMOSP w=720n l=180n
+Mnt0 mux_t cb   top_in vss CMOSN w=360n l=180n
+Mpt1 mux_t cb   bot_in vdd CMOSP w=720n l=180n
+Mnt1 mux_t chal bot_in vss CMOSN w=360n l=180n
+
+Mpb0 mux_b chal bot_in vdd CMOSP w=720n l=180n
+Mnb0 mux_b cb   bot_in vss CMOSN w=360n l=180n
+Mpb1 mux_b cb   top_in vdd CMOSP w=720n l=180n
+Mnb1 mux_b chal top_in vss CMOSN w=360n l=180n
+
+Xinv_t1 mux_t mid_t   vdd vss cmos_inv wn={wn_t} wp={wp_t} dvth={dvth_t}
+Xinv_t2 mid_t top_out vdd vss cmos_inv wn={wn_t} wp={wp_t} dvth=0
+Xinv_b1 mux_b mid_b   vdd vss cmos_inv wn={wn_b} wp={wp_b} dvth={dvth_b}
+Xinv_b2 mid_b bot_out vdd vss cmos_inv wn={wn_b} wp={wp_b} dvth=0
+.ends mux_stage
+
+.subckt sr_arbiter top_in bot_in vout vdd vss
+Xnand_t top_in qb q  vdd vss cmos_nand2 wn=720n wp=720n
+Xnand_b bot_in q  qb vdd vss cmos_nand2 wn=720n wp=720n
+Xinv_q  q  vout   vdd vss cmos_inv wn=360n wp=720n dvth=0
+Xinv_qb qb vout_b vdd vss cmos_inv wn=360n wp=720n dvth=0
+Cload   vout   vss 10f
+Cload_b vout_b vss 10f
+.ends sr_arbiter
+
+Vdd vdd 0 DC {VDD}
+Vpulse pulse_in 0 PULSE(0 {VDD} 0.2n 0.04n 0.04n 8n 16n)
+Rtop_in pulse_in t0 1
+Rbot_in pulse_in b0 1
+
+Xst0 t0 b0 t1 b1 c0 vdd 0 mux_stage dvth_t={dvth_t0} dvth_b={dvth_b0} wn_t={wn_t0} wp_t={wp_t0} wn_b={wn_b0} wp_b={wp_b0}
+Xst1 t1 b1 t2 b2 c1 vdd 0 mux_stage dvth_t={dvth_t1} dvth_b={dvth_b1} wn_t={wn_t1} wp_t={wp_t1} wn_b={wn_b1} wp_b={wp_b1}
+Xst2 t2 b2 t3 b3 c2 vdd 0 mux_stage dvth_t={dvth_t2} dvth_b={dvth_b2} wn_t={wn_t2} wp_t={wp_t2} wn_b={wn_b2} wp_b={wp_b2}
+Xst3 t3 b3 t4 b4 c3 vdd 0 mux_stage dvth_t={dvth_t3} dvth_b={dvth_b3} wn_t={wn_t3} wp_t={wp_t3} wn_b={wn_b3} wp_b={wp_b3}
+Xst4 t4 b4 t5 b5 c4 vdd 0 mux_stage dvth_t={dvth_t4} dvth_b={dvth_b4} wn_t={wn_t4} wp_t={wp_t4} wn_b={wn_b4} wp_b={wp_b4}
+Xst5 t5 b5 t6 b6 c5 vdd 0 mux_stage dvth_t={dvth_t5} dvth_b={dvth_b5} wn_t={wn_t5} wp_t={wp_t5} wn_b={wn_b5} wp_b={wp_b5}
+Xst6 t6 b6 t7 b7 c6 vdd 0 mux_stage dvth_t={dvth_t6} dvth_b={dvth_b6} wn_t={wn_t6} wp_t={wp_t6} wn_b={wn_b6} wp_b={wp_b6}
+Xst7 t7 b7 t8 b8 c7 vdd 0 mux_stage dvth_t={dvth_t7} dvth_b={dvth_b7} wn_t={wn_t7} wp_t={wp_t7} wn_b={wn_b7} wp_b={wp_b7}
+
+Xarb t8 b8 puf_out vdd 0 sr_arbiter

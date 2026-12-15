@@ -1,0 +1,58 @@
+{
+  "netlist_file": "sram_puf.cir",
+  "puf_type": "weak",
+  "n_bits": 3,
+  "vdd": 1.8,
+  "temp": 27.0,
+  "tran_step_ps": 10.0,
+  "tran_end_ns": 2.5,
+  "challenge": {
+    "mode": "dc_nodes",
+    "node_prefix": "c",
+    "include_complement": false,
+    "auto_inject": true
+  },
+  "mismatch": {
+    "params": [
+      { "prefix": "dvth_l", "count": 8, "mean": 0.0, "std": 0.04 },
+      { "prefix": "dvth_r", "count": 8, "mean": 0.0, "std": 0.04 },
+      { "prefix": "wn_l", "count": 8, "mean": 360e-9, "rel_std": 0.06, "min": 220e-9 },
+      { "prefix": "wn_r", "count": 8, "mean": 360e-9, "rel_std": 0.06, "min": 220e-9 }
+    ]
+  },
+  "readout": {
+    "mode": "diff_voltage",
+    "node_pos": "q_out",
+    "node_neg": "qb_out"
+  },
+  "evaluation": {
+    "num_crps": 64,
+    "chip_seed": 1,
+    "challenge_seed": 1,
+    "num_uniqueness_chips": 6,
+    "uniqueness_crps": 32,
+    "pvt_crps": 32,
+    "pvt_corners": [
+      { "name": "high_temp_85C", "vdd": 1.8, "temp": 85.0 },
+      { "name": "low_vdd_1.5V",  "vdd": 1.5, "temp": 27.0 }
+    ],
+    "pvt_grid": {
+      "enabled": true,
+      "num_chips": 20,
+      "challenges_per_chip": 4,
+      "nominal_corner": { "process": "tt", "vdd": 1.8, "temp": 27.0 },
+      "temps": [-40.0, 27.0, 125.0],
+      "vdds": [1.62, 1.8, 1.98],
+      "process_corners": {
+        "tt": { "nmos_dvth0":  0.0,   "pmos_dvth0":  0.0,   "nmos_u0_scale": 1.00, "pmos_u0_scale": 1.00 },
+        "ff": { "nmos_dvth0": -0.045, "pmos_dvth0":  0.045, "nmos_u0_scale": 1.10, "pmos_u0_scale": 1.10 },
+        "ss": { "nmos_dvth0":  0.045, "pmos_dvth0": -0.045, "nmos_u0_scale": 0.90, "pmos_u0_scale": 0.90 },
+        "sf": { "nmos_dvth0":  0.045, "pmos_dvth0":  0.045, "nmos_u0_scale": 0.90, "pmos_u0_scale": 1.10 },
+        "fs": { "nmos_dvth0": -0.045, "pmos_dvth0": -0.045, "nmos_u0_scale": 1.10, "pmos_u0_scale": 0.90 }
+      }
+    },
+    "run_ml_attack": false
+  },
+  "backend": "auto",
+  "workers": null
+}
